@@ -387,6 +387,7 @@ details.step.cur .snum{border-color:var(--felt);color:var(--felt)}
 .qend{font-size:.8rem;color:var(--muted)}
 .stage-bar{display:flex;flex-direction:column;gap:6px;padding-block:2px 8px;margin-bottom:6px;border-bottom:1px solid var(--line)}
 .stage-bar select{flex:1 1 240px;min-width:0;max-width:520px;font-weight:600;text-overflow:ellipsis}
+.stage-bar #fl-range-row select{flex:none;width:auto}
 .fl-pick{display:flex;align-items:center;gap:6px;flex:1 1 340px;min-width:0;max-width:680px}
 .fl-pick .btn{flex:none;white-space:nowrap}
 @media (max-width:600px){.fl-pick{flex-basis:100%;gap:4px}.fl-pick .wd{display:none}}
@@ -954,6 +955,11 @@ details.lesson.done .lnum.sq{background:var(--brass);border-color:var(--brass)}
           <button data-v="L" aria-pressed="false">Tay trái</button>
         </div>
       </div>
+      <div class="ctrls" id="fl-range-row">
+        <label class="tempo">Luyện đoạn: từ ô <select id="fl-a" aria-label="Từ ô số" title="Ô tính từ nốt đầu tiên, mỗi ô dài một ô nhịp"></select> đến ô <select id="fl-b" aria-label="Đến ô số"></select></label>
+        <label class="tempo"><input type="checkbox" id="fl-loop"> lặp lại đoạn này</label>
+        <button class="btn sm" id="fl-all" title="Chơi lại từ ô đầu đến ô cuối">Cả bài</button>
+      </div>
       <div class="ctrls">
         <button class="btn pri sm" id="fl-go">Bắt đầu</button>
         <button class="btn sm" id="fl-restart">Chơi lại</button>
@@ -1036,7 +1042,7 @@ function fallTones(ex){
   return map;
 }
 function nmFall(m,hand,t){
-  const base=SOL[m%12], k=(F.tone&&F.tone.get(hand+'|'+(+t).toFixed(4)+'|'+m))||0;
+  const base=SOL[m%12], k=(F.tone&&F.tone.get(hand+'|'+(+t+(F.shift||0)).toFixed(4)+'|'+m))||0;
   return k?base.replace(/^(Đô|Rê|Mi|Fa|Sol|La|Si)/,x=>TONE[x][k>0?1:0]):base;
 }
 function nmShort(m){return labelMode==='abc'?ABC[m%12]+(Math.floor(m/12)-1):SOL[m%12]}
@@ -3270,7 +3276,7 @@ function setHints(s){ F.hints.forEach(m=>{ if(!s.has(m)){ const k=keyEls.get(m);
 function fallSel(e){ return F.filter==='all'||e.hand===F.filter; }
 function fallReset(){
   const ex=F.ex; F.run=false; F.done=false; F.wait=false; F.err=0; F.ok=0; F.perfect=0; F.si=0; F.got=new Set(); F.ai=0; F.fx=[]; F.result=null; F.last=0;
-  F.ci=ex.beats===8?4:ex.beats; F.now=-F.ci; F.notes=[]; F.req=[]; F.tone=fallTones(ex);
+  F.ci=ex.beats===8?4:ex.beats; F.now=-F.ci; F.notes=[]; F.req=[]; F.tone=fallTones(F.src);
   ex.events.forEach(e=>{ if(e.rest) return; const sel=fallSel(e), req=F.mode!=='that'&&sel;
     e.notes.forEach((m,k)=>{ const n={t:e.t,d:e.d,m,f:e.fing[k]||'',hand:e.hand,sel,r:null}; if(req){ n.r={t:e.t,m,st:0,hand:e.hand,f:e.fing[k]||''}; F.req.push(n.r); } F.notes.push(n); }); });
   F.auto=ex.events.filter(e=>!e.rest&&(F.mode==='that'||!fallSel(e))).sort((a,b)=>a.t-b.t);
@@ -3294,8 +3300,25 @@ function fallGhost(){
   const key=['R','L'].map(h=>g[h]?h+g[h].m+'.'+g[h].f:'').join('|');
   if(key!==F.gkey){ F.gkey=key; GHOST.R=g.R; GHOST.L=g.L; drawHandOv(); }
 }
+// Luyện một đoạn: F.src là bài gốc, F.ex là bản cắt từ ô a đến ô b (ô tính từ nốt đầu tiên, mỗi ô dài một ô nhịp).
+// Bản cắt dời thời gian về 0 để mọi phần còn lại của Nốt rơi chạy như một bài ngắn; F.shift giữ lại độ dời cho dấu thanh.
+function fallBars(src){ const ev=src.events.filter(e=>!e.rest), first=Math.min(...ev.map(e=>e.t)), last=Math.max(...ev.map(e=>e.t)); return {first,nb:Math.floor((last-first+1e-6)/src.beats)+1}; }
+function fallView(src,a,b){
+  const {first,nb}=fallBars(src); if(a<=1&&b>=nb) return {ex:src,shift:0};
+  const S=first+(a-1)*src.beats, E=first+b*src.beats;
+  const events=src.events.filter(e=>e.t>=S-1e-6&&e.t<E-1e-6).map(e=>Object.assign({},e,{t:e.t-S}));
+  return {ex:Object.assign({},src,{events,pickup:0,total:Math.max(...events.map(e=>e.t+e.d))}),shift:S};
+}
+function fallRange(a,b){
+  const nb=fallBars(F.src).nb; a=Math.min(Math.max(1,a),nb); b=Math.min(Math.max(a,b),nb); F.a=a; F.b=b;
+  $('#fl-a').value=String(a); $('#fl-b').value=String(b);
+  const v=fallView(F.src,a,b); F.ex=v.ex; F.shift=v.shift; F.lap=0; F.lapNote='';
+  $('#fl-all').disabled=(a===1&&b===nb);
+}
 function openFall(ex){
-  stopAll(); F.ex=ex; F.on=true;
+  stopAll(); F.src=ex; F.on=true;
+  { const nb=fallBars(ex).nb, opts=Array.from({length:nb},(_,i)=>`<option value="${i+1}">${i+1}</option>`).join('');
+    $('#fl-a').innerHTML=opts; $('#fl-b').innerHTML=opts; $('#fl-range-row').hidden=nb<2; fallRange(1,nb); }
   const d=$('#dock'); d.classList.add('stage'); d.classList.remove('hide'); $('#kb-hide').textContent='Thu gọn';
   $('#stage-bar').hidden=false; $('#fall').hidden=false; keysHint();
   const fi=FALL_EX.findIndex(x=>x.ex===ex); $('#fl-song').value=String(fi);
@@ -3305,7 +3328,7 @@ function openFall(ex){
   fallColors(); fallReset(); handbarSync(); requestAnimationFrame(sizeFall);
   if(!F.raf){ F.last=0; F.raf=requestAnimationFrame(fallLoop); }
 }
-function fallStep(d){ const i=FALL_EX.findIndex(x=>x.ex===F.ex)+d; if(i<0||i>=FALL_EX.length) return; openFall(FALL_EX[i].ex); }
+function fallStep(d){ const i=FALL_EX.findIndex(x=>x.ex===F.src)+d; if(i<0||i>=FALL_EX.length) return; openFall(FALL_EX[i].ex); }
 function keysHint(){ const h=$('.keys-hint'); if(!h) return; if(!h.dataset.goc) h.dataset.goc=h.textContent; h.textContent=F.on?h.dataset.goc.replace('phím cách = pedal','phím cách = Bắt đầu / Tạm dừng nốt rơi (pedal: bấm nút Pedal ngân)'):h.dataset.goc; }
 function closeFall(){ if(!F.on) return; F.on=false; keysHint(); F.run=false; HP.R=HP.L=null; GHOST.R=GHOST.L=null; setHints(new Set()); $('#stage-bar').hidden=true; $('#fall').hidden=true; $('#dock').classList.remove('stage'); handbarSync(); fitDock(); }
 function fallUi(){
@@ -3320,8 +3343,8 @@ function fallUi(){
       need=['R','L'].filter(h=>P[h].length).map(h=>{ const ns=P[h].sort((a,b)=>a.m-b.m), fs=ns.map(n=>n.f).filter(Boolean); return `${h==='R'?'Tay phải':'Tay trái'}: ${ns.map(n=>nmFall(n.m,n.hand,n.t)).join(' ')}${fs.length?' (ngón '+fs.join('-')+')':''}`; }).join(' · ')+' — '; }
     const s2=F.steps[F.si+1], tay=x=>(x.hand==='R'?'tay phải':'tay trái')+' sang '+(x.dir>0?'phải':'trái'), at=t=>(F.shifts||[]).filter(x=>Math.abs(x.t-t)<1e-6);
     const mv=(s?at(s.t).map(x=>'Dời '+tay(x)+'! ').join(''):'')+(s2?at(s2.t).map(x=>'Sắp dời '+tay(x)+'. ').join(''):'');
-    st.textContent=mv+need+`đúng ${F.ok}/${F.req.length} · sai ${F.err}`; }
-  else if(F.mode==='theo') st.textContent=`Đúng ${F.ok}/${F.req.length} nốt · ${F.perfect} nốt đúng lúc · sai ${F.err}`;
+    st.textContent=(F.lapNote||'')+mv+need+`đúng ${F.ok}/${F.req.length} · sai ${F.err}`; }
+  else if(F.mode==='theo') st.textContent=(F.lapNote||'')+`Đúng ${F.ok}/${F.req.length} nốt · ${F.perfect} nốt đúng lúc · sai ${F.err}`;
   else st.textContent='Nhìn nốt rơi xuống phím rồi đàn theo trên cây đàn thật.';
 }
 function addFx(m,good,text){ F.fx.push({m,good,text:text||'',t:performance.now()}); }
@@ -3346,6 +3369,9 @@ function fallFinish(){
   let stars=0, msg='Xong bài! Đàn lại một lần nữa trên đàn thật nhé.';
   if(F.mode==='cho'){ stars=F.err===0?3:F.err<=3?2:1; msg=F.err===0?'Xong bài, không sai nốt nào! Thử tăng tốc độ thêm 5 nhịp.':`Xong bài! Sai ${F.err} lần. Chơi lại để được ba sao nhé.`; }
   else if(F.mode==='theo'){ const p=F.req.length?Math.round(F.ok/F.req.length*100):0; stars=p>=90?3:p>=70?2:1; msg=`Xong bài! Đúng ${F.ok}/${F.req.length} nốt (${p}%), ${F.perfect} nốt đúng lúc.`; }
+  if(F.loop&&!$('#fl-range-row').hidden){   // luyện lặp: ghi kết quả vòng vừa xong rồi đếm vào vòng mới
+    F.lap++; F.lapNote=F.mode==='cho'?`Vòng ${F.lap}: sai ${F.err} lần. `:F.mode==='theo'?`Vòng ${F.lap}: đúng ${F.ok}/${F.req.length} nốt. `:'';
+    fallReset(); F.run=true; F.last=0; click(audio().currentTime,true); fallUi(); return; }
   F.result={stars,msg}; chime(); fallUi();
 }
 function fallLoop(ts){
@@ -3424,8 +3450,8 @@ function bindFall(){
     const a=document.activeElement; if(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.tagName==='SELECT')) return;
     e.preventDefault(); if(!e.repeat) fallStep(d);
   });
-  segBind('#fl-mode',v=>{ F.mode=v; fallReset(); });
-  segBind('#fl-hand',v=>{ F.filter=v; fallReset(); });
+  segBind('#fl-mode',v=>{ F.mode=v; F.lap=0; F.lapNote=''; fallReset(); });
+  segBind('#fl-hand',v=>{ F.filter=v; F.lap=0; F.lapNote=''; fallReset(); });
   $('#fl-bpm').addEventListener('input',e=>{ F.bpm=+e.target.value; $('#fl-bpm-v').textContent=F.bpm; });
   $('#fl-metro').addEventListener('change',e=>F.metro=e.target.checked);
   $('#fl-sound').addEventListener('change',e=>F.sound=e.target.checked);
@@ -3434,7 +3460,13 @@ function bindFall(){
     if(F.done) fallReset();
     if(F.run) F.run=false; else { if(F.now<=-F.ci+0.001) click(audio().currentTime,true); F.run=true; F.last=0; }
     fallUi(); });
-  $('#fl-restart').addEventListener('click',()=>fallReset());
+  $('#fl-restart').addEventListener('click',()=>{ F.lap=0; F.lapNote=''; fallReset(); });
+  const rangeChg=who=>{ let a=+$('#fl-a').value, b=+$('#fl-b').value; if(who==='a'&&b<a) b=a; if(who==='b'&&a>b) a=b; fallRange(a,b); fallReset(); };
+  $('#fl-a').addEventListener('change',()=>rangeChg('a'));
+  $('#fl-b').addEventListener('change',()=>rangeChg('b'));
+  $('#fl-all').addEventListener('click',()=>{ fallRange(1,fallBars(F.src).nb); fallReset(); });
+  $('#fl-loop').addEventListener('change',e=>{ F.loop=e.target.checked; lsWrite('pianoLap',F.loop); });
+  F.loop=lsRead('pianoLap',false)===true; $('#fl-loop').checked=F.loop;
   $('#fl-exit').addEventListener('click',closeFall);
   window.addEventListener('resize',()=>{ if(F.on) sizeFall(); });
   // thanh điều khiển cao lên (chữ trạng thái xuống dòng, phông tải xong) thì thu khung nốt rơi lại cho vừa màn hình
