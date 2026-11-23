@@ -957,13 +957,13 @@ details.lesson.done .lnum.sq{background:var(--brass);border-color:var(--brass)}
       </div>
       <div class="ctrls" id="fl-range-row">
         <label class="tempo">Luyện đoạn: từ ô <select id="fl-a" aria-label="Từ ô số" title="Ô tính từ nốt đầu tiên, mỗi ô dài một ô nhịp"></select> đến ô <select id="fl-b" aria-label="Đến ô số"></select></label>
-        <label class="tempo"><input type="checkbox" id="fl-loop"> lặp lại đoạn này</label>
-        <button class="btn sm" id="fl-all" title="Chơi lại từ ô đầu đến ô cuối">Cả bài</button>
+        <button class="btn sm" id="fl-all" title="Chơi từ ô đầu đến ô cuối">Cả bài</button>
       </div>
       <div class="ctrls">
         <button class="btn pri sm" id="fl-go">Bắt đầu</button>
         <button class="btn sm" id="fl-restart">Chơi lại</button>
         <label class="tempo">Nhịp <input type="range" id="fl-bpm" min="30" max="140" value="60" aria-label="Tốc độ nốt rơi"><span class="num" id="fl-bpm-v">60</span></label>
+        <label class="tempo"><input type="checkbox" id="fl-loop"> lặp lại</label>
         <label class="tempo"><input type="checkbox" id="fl-metro"> gõ nhịp</label>
         <label class="tempo" id="fl-sound-l" hidden><input type="checkbox" id="fl-sound" checked> máy chơi mẫu</label>
         <button class="btn sm mic-btn" aria-pressed="false">Nghe đàn thật</button><span class="micmeter" aria-hidden="true"><i></i></span><span class="mic-last muted"></span>
@@ -3345,7 +3345,7 @@ function fallUi(){
     const mv=(s?at(s.t).map(x=>'Dời '+tay(x)+'! ').join(''):'')+(s2?at(s2.t).map(x=>'Sắp dời '+tay(x)+'. ').join(''):'');
     st.textContent=(F.lapNote||'')+mv+need+`đúng ${F.ok}/${F.req.length} · sai ${F.err}`; }
   else if(F.mode==='theo') st.textContent=(F.lapNote||'')+`Đúng ${F.ok}/${F.req.length} nốt · ${F.perfect} nốt đúng lúc · sai ${F.err}`;
-  else st.textContent='Nhìn nốt rơi xuống phím rồi đàn theo trên cây đàn thật.';
+  else st.textContent=(F.lapNote||'')+'Nhìn nốt rơi xuống phím rồi đàn theo trên cây đàn thật.';
 }
 function addFx(m,good,text){ F.fx.push({m,good,text:text||'',t:performance.now()}); }
 function fallNote(m){
@@ -3369,8 +3369,8 @@ function fallFinish(){
   let stars=0, msg='Xong bài! Đàn lại một lần nữa trên đàn thật nhé.';
   if(F.mode==='cho'){ stars=F.err===0?3:F.err<=3?2:1; msg=F.err===0?'Xong bài, không sai nốt nào! Thử tăng tốc độ thêm 5 nhịp.':`Xong bài! Sai ${F.err} lần. Chơi lại để được ba sao nhé.`; }
   else if(F.mode==='theo'){ const p=F.req.length?Math.round(F.ok/F.req.length*100):0; stars=p>=90?3:p>=70?2:1; msg=`Xong bài! Đúng ${F.ok}/${F.req.length} nốt (${p}%), ${F.perfect} nốt đúng lúc.`; }
-  if(F.loop&&!$('#fl-range-row').hidden){   // luyện lặp: ghi kết quả vòng vừa xong rồi đếm vào vòng mới
-    F.lap++; F.lapNote=F.mode==='cho'?`Vòng ${F.lap}: sai ${F.err} lần. `:F.mode==='theo'?`Vòng ${F.lap}: đúng ${F.ok}/${F.req.length} nốt. `:'';
+  if(F.loop){   // lặp lại: ghi kết quả vòng vừa xong rồi tự đếm vào vòng mới, không cần bấm Chơi lại
+    F.lap++; F.lapNote=F.mode==='cho'?`Vòng ${F.lap}: sai ${F.err} lần. `:F.mode==='theo'?`Vòng ${F.lap}: đúng ${F.ok}/${F.req.length} nốt. `:`Vòng ${F.lap} xong. `;
     fallReset(); F.run=true; F.last=0; click(audio().currentTime,true); fallUi(); return; }
   F.result={stars,msg}; chime(); fallUi();
 }
