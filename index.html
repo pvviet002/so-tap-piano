@@ -1809,6 +1809,32 @@ const NK_L=['A2/3:5',
   'A2/3:5',
   'A2/3:5'];
 const nkR=(a,b)=>NK_R.slice(a-1,b).join(' '), nkL=(a,b)=>NK_L.slice(a-1,b).join(' ');
+/* Câu hát của Nhật ký của mẹ: điểm bắt đầu mỗi câu là [ô, thứ tự nốt trong ô, tính từ 0].
+   Câu k kéo tới ngay trước điểm bắt đầu câu k+1, nên nốt dài đầu ô sau (nốt kết câu) thuộc câu trước. */
+const NK_CAU=[[1,0],[3,0],[5,0],[7,0],[8,1],[10,1],[12,1],[14,1],[16,1],[18,2],[20,1],[22,1],[24,0],[26,1],[28,1],[30,1],[32,1],[34,1],[36,2],[38,1],[40,1],[43,0]];
+const nkDur=t=>{const m=t.match(/\/([\d.]+)/);return m?parseFloat(m[1]):1;};
+function nkCau(i,j){   // câu i đến câu j: tay phải, tay trái và phách đón nếu câu bắt đầu giữa ô
+  const [sb,si]=NK_CAU[i-1], [eb,ei]=j<NK_CAU.length?NK_CAU[j]:[NK_R.length+1,0];
+  const rt=[], lt=[]; let o=0;
+  for(let b=sb;b<=eb&&b<=NK_R.length;b++){
+    const tk=NK_R[b-1].split(' '), a=b===sb?si:0, z=b===eb?ei:tk.length;
+    if(z<=a) continue;
+    let s=0; for(let k=0;k<a;k++) s+=nkDur(tk[k]);
+    let e=s; for(let k=a;k<z;k++){rt.push(tk[k]); e+=nkDur(tk[k]);}
+    if(b===sb) o=s;
+    lt.push(s>0?'-/'+(e-s):NK_L[b-1].split('/')[0]+'/'+e+':5');   // vào giữa ô thì tay trái chờ, sang ô sau mới bấm nốt trầm
+  }
+  const v=rt.join(' ');
+  if(!o) return {v,rh:v,lh:lt.join(' ')};
+  let p=3-o, pad='';
+  if(p%1){pad='-/'+(Math.ceil(p)-p)+' '; p=Math.ceil(p);}   // phách đón lẻ nửa phách: thêm nửa phách nghỉ để máy đếm nhịp vẫn đúng phách
+  return {v,rh:pad+v,lh:pad+lt.join(' '),pickup:p};
+}
+const nkEx=(ten,bpm,i,j,tay)=>{const c=nkCau(i,j),x={ten,bpm,beats:3};
+  const du=c.rh.split(' ').reduce((t,s)=>t+nkDur(s),0), du3=(du-(c.pickup||0))%3;
+  if(du3>1e-9){const r=' -/'+(3-du3); c.rh+=r; c.lh+=r;}   // câu kết giữa ô: thêm nghỉ cho đủ ô, để chơi lặp lại vẫn vào đúng phách
+  if(tay!=='l')x.rh=c.rh;if(tay!=='r')x.lh=c.lh;if(c.pickup)x.pickup=c.pickup;return x;};
+const nkO=k=>{const a=NK_CAU[k-1][0], e=k<NK_CAU.length?NK_CAU[k]:[47,0], z=e[1]?e[0]:e[0]-1; return a===z?'ô '+a:'ô '+a+' đến '+z;};
 const SONGS=[
  {id:'hpb',ten:'Happy Birthday',sub:'Chúc mừng sinh nhật · nhịp 3/4 · tay phải và tay trái',
   gioi:'Bài hát quen thuộc nhất để em đàn tặng người thân. Bài có bốn câu, mỗi câu bắt đầu bằng hai nốt ngắn đứng trước ô nhịp (phách đón).',
@@ -1973,56 +1999,52 @@ const SONGS=[
     lam:['Chơi cả đoạn ở nhịp 54. Trơn rồi mới tăng, mỗi lần 4 nhịp, tới 72.','Tay trái đàn nhẹ hơn tay phải để giai điệu nổi lên.'],
     ex:[{ten:'Cả đoạn, hai tay',bpm:54,beats:3,pickup:2,rh:atfuR(1,8),lh:atfuL(1,8)}],
     dat:'Làm được khi cả đoạn trơn tru ở nhịp 72.'}]},
- {id:'nkcm',ten:'Nhật ký của mẹ',sub:'cả bài, 46 ô nhịp · nhịp 3/4 · hai tay · bản đơn giản',
-  gioi:'Ca khúc của nhạc sĩ Nguyễn Văn Chung, theo bản soạn piano của Stephen Pham, rút gọn cho người mới. Tay phải đàn giai điệu toàn nốt móc đơn đều nhau. Tay trái chỉ bấm một nốt trầm mỗi ô rồi giữ. Chỗ rải nốt nhanh và hợp âm dày trong bản gốc được thay bằng vài nốt đơn. Chỉ dùng phím trắng. Trang chỉ ghi nốt, không ghi lời hát.',
-  can:'Nên học sau khi đã đàn được Happy Birthday hai tay. Bài dài nên chia ra nhiều buổi: mỗi buổi một đoạn. Nốt được đọc từ bản nhạc chụp, nếu nghe chỗ nào lạ so với bài gốc thì cho tôi biết để sửa.',
-  donvi:'đoạn',
-  cau:[
-   {ten:'Ô 1 đến 9',loi:'Đô Si thay nhau, rồi La Đô Si Sol',v:nkR(1,9)},
-   {ten:'Ô 10 đến 15',loi:'La, Mi Rê Mi, nhắc lại và đi xuống',v:nkR(10,15)},
-   {ten:'Ô 16 đến 30',loi:'lại đi xuống, rồi lên cao và Si Đô',v:nkR(16,30)},
-   {ten:'Ô 31 đến 46',loi:'đoạn cuối, kết ở La',v:nkR(31,46)}],
+ {id:'nkcm',ten:'Nhật ký của mẹ',sub:'cả bài, 22 câu · nhịp 3/4 · hai tay · bản đơn giản',
+  gioi:'Ca khúc của nhạc sĩ Nguyễn Văn Chung, theo bản soạn piano của Stephen Pham, rút gọn cho người mới. Tay phải đàn giai điệu toàn nốt móc đơn đều nhau. Tay trái chỉ bấm một nốt trầm mỗi ô rồi giữ. Chỗ rải nốt nhanh và hợp âm dày trong bản gốc được thay bằng vài nốt đơn. Chỉ dùng phím trắng. Bài được chia theo câu hát: nhiều câu bắt đầu ở giữa ô nhịp và kết ở nốt dài đầu ô sau.',
+  can:'Nên học sau khi đã đàn được Happy Birthday hai tay. Bài dài nên chia ra nhiều buổi, mỗi buổi vài câu. Nốt được đọc từ bản nhạc chụp, nếu nghe chỗ nào lạ so với bài gốc thì cho tôi biết để sửa.',
+  donvi:'câu',
+  cau:NK_CAU.map((_,k)=>({ten:'Câu '+(k+1),loi:nkO(k+1),v:nkCau(k+1,k+1).v})),
   buoc:[
-   {ten:'Nghe cả bài và đếm nhịp',sub:'chưa cần đàn',
-    lam:['Bấm <b>Nghe mẫu</b>. Đếm "một – và – hai – và – ba – và": mỗi chữ là một nốt tay phải.','Nghe xem đoạn nào lặp lại: ô 5 và 6 giống ô 1 và 2; ô 10 đến 15 có nốt Mi Rê Mi lặp đi lặp lại.'],
-    ex:[{ten:'Cả bài, hai tay',bpm:72,beats:3,rh:nkR(1,46),lh:nkL(1,46)}]},
-   {ten:'Ô 1 đến 4, tay phải',sub:'Đô Si Đô Si Đô Mi',
-    lam:['Đặt <b>ngón 1</b> lên Mi bên phải Đô giữa, <b>ngón 5</b> lên Đô cao.','Ô 1: Đô, Si, Đô, Si, Đô (ngón 5, 4, 5, 4, 5) rồi xuống Mi (ngón 1). Ô 2: Si, La rồi <b>Si ngân hai phách</b>.','Ô 3: La, Sol, La, Sol, Fa, Sol. Ô 4: Mi (ngón 1) ngân cả ô.'],
-    ex:[{ten:'Ô 1 và 2',bpm:55,beats:3,rh:nkR(1,2)},{ten:'Ô 3 và 4',bpm:55,beats:3,rh:nkR(3,4)},{ten:'Ô 1 đến 4',bpm:58,beats:3,rh:nkR(1,4)}]},
-   {ten:'Ô 5 đến 9, tay phải',sub:'ô 5, 6 như ô 1, 2; ô 7 đến 9 là chỗ mới',
-    lam:['Ô 5 và 6 giống hệt ô 1 và 2.','Ô 7: Đô, Si, La, Si (ngón 5, 4, 3, 4) rồi hai nốt Sol bằng ngón 2.','Ô 8 và 9 giống nhau: La giữ <b>một phách rưỡi</b>, rồi Đô, Si, Sol đi nhanh.'],
-    ex:[{ten:'Ô 7 đến 9',bpm:55,beats:3,rh:nkR(7,9)},{ten:'Ô 1 đến 9',bpm:58,beats:3,rh:nkR(1,9)}]},
-   {ten:'Ô 10 đến 15, tay phải',sub:'La, rồi Mi Rê Mi nhắc lại',
-    lam:['Mỗi ô mở đầu bằng một nốt dài một phách rưỡi, rồi <b>Mi Rê Mi</b> đi nhanh. Nốt dài lần lượt là La, Đô, Si.','Đặt ngón 1 trên Rê, ngón 2 trên Mi, ngón 5 trên La.','Ô 13: La, Sol, Fa mỗi nốt một phách. Ô 14: Mi dài rồi Mi Rê Mi. Ô 15: La thấp, ngón 1, rồi Mi Rê Mi bằng ngón 5, 4, 5.'],
-    ex:[{ten:'Ô 10 đến 12',bpm:55,beats:3,rh:nkR(10,12)},{ten:'Ô 13 đến 15',bpm:55,beats:3,rh:nkR(13,15)},{ten:'Ô 10 đến 15',bpm:58,beats:3,rh:nkR(10,15)}]},
-   {ten:'Ô 16 đến 22, tay phải',sub:'lặp lại đoạn trên',
-    lam:['Ô 16 giống ô 15. Ô 17: Sol, Sol, La. Ô 18: Mi, nghỉ nửa phách, rồi Mi Rê Mi.','Ô 19 đến 22 giống ô 11 đến 14.'],
-    ex:[{ten:'Ô 16 đến 18',bpm:55,beats:3,rh:nkR(16,18)},{ten:'Ô 19 đến 22',bpm:55,beats:3,rh:nkR(19,22)}]},
-   {ten:'Ô 23 đến 30, tay phải',sub:'đi xuống rồi lên cao',
-    lam:['Ô 23: La thấp rồi Mi, Rê, Đô. Ô 24: Si thấp, Đô, Si, La. Ô 25: Đô, Rê dài, Si.','Ô 26 đến 28 quay lại <b>La Đô Si Sol</b> quen thuộc. Ô 28: La giữ hai phách rồi La, Si.','Ô 29: Đô, Đô, Đô, Rê (bản gốc là hợp âm, ở đây chỉ đàn nốt dưới). Ô 30: Si dài rồi Mi, Sol.'],
-    ex:[{ten:'Ô 23 đến 25',bpm:52,beats:3,rh:nkR(23,25)},{ten:'Ô 26 đến 30',bpm:52,beats:3,rh:nkR(26,30)},{ten:'Ô 16 đến 30',bpm:58,beats:3,rh:nkR(16,30)}]},
-   {ten:'Ô 31 đến 38, tay phải',sub:'đoạn cao trào',
-    lam:['Ô 31: La giữ một phách rưỡi rồi La, La, Si. Ô 32: Sol dài rồi Mi, Rê. Ô 33: Đô, La thấp, Mi.','Ô 34 như ô 32. Ô 35: Đô, Rê, Mi mỗi nốt một phách.','Ô 36 trong bản gốc có chùm nốt rất nhanh; ở đây thay bằng Rê, nghỉ, Mi, Si, Đô. Ô 37 và 38 là hợp âm, đàn nốt dưới.'],
-    ex:[{ten:'Ô 31 đến 35',bpm:52,beats:3,rh:nkR(31,35)},{ten:'Ô 36 đến 38',bpm:52,beats:3,rh:nkR(36,38)}]},
-   {ten:'Ô 39 đến 46, tay phải',sub:'kết bài ở La',
-    lam:['Ô 39 đến 41 giống ô 31 đến 33. Ô 42: Sol, Si, Sol.','Ô 43 và 44: La Đô Si Sol. Ô 45: La, Đô, Mi đi lên (bản gốc là chùm nốt rất nhanh).','Ô 46: La giữ cả ô, đếm đủ ba phách rồi nhấc tay.'],
-    ex:[{ten:'Ô 39 đến 42',bpm:55,beats:3,rh:nkR(39,42)},{ten:'Ô 43 đến 46',bpm:55,beats:3,rh:nkR(43,46)},{ten:'Ô 31 đến 46',bpm:58,beats:3,rh:nkR(31,46)}],
-    dat:'Làm được khi tay phải đàn cả bài, mỗi lần một đoạn, không dừng giữa chừng.'},
+   {ten:'Nghe cả bài và hát theo tên nốt',sub:'chưa cần đàn',
+    lam:['Bấm <b>Nghe mẫu</b>. Nhìn Bản đồ bài, mỗi dòng là một câu. Hát theo tên nốt từng câu.','Để ý: câu 1 và câu 3 giống nhau; câu 6 đến 9 và câu 10 đến 12 gần giống nhau; câu 16 và 20 giống nhau.'],
+    ex:[nkEx('Cả bài, hai tay',72,1,22)]},
+   {ten:'Câu 1 và 2, tay phải',sub:'Đô Si Đô Si Đô Mi Si La Si',
+    lam:['Đặt <b>ngón 1</b> lên Mi bên phải Đô giữa, <b>ngón 5</b> lên Đô cao.','Câu 1: Đô Si Đô Si Đô Mi Si La Si. <b>Si cuối ngân hai phách</b>.','Câu 2: La Sol La Sol Fa Sol Mi. <b>Mi cuối ngân cả ô</b>.'],
+    ex:[nkEx('Câu 1',55,1,1,'r'),nkEx('Câu 2',55,2,2,'r'),nkEx('Câu 1 và 2',58,1,2,'r')]},
+   {ten:'Câu 3 đến 5, tay phải',sub:'Đô Si La Si Sol Sol La',
+    lam:['Câu 3 giống câu 1.','Câu 4: Đô Si La Si Sol Sol La. La cuối nằm đầu ô sau, giữ một phách rưỡi.','Câu 5: Đô Si Sol La, Đô Si Sol La. Câu này bắt đầu ở <b>giữa ô</b>: đếm "hai – và", đến chữ "và" thì vào Đô.'],
+    ex:[nkEx('Câu 4',55,4,4,'r'),nkEx('Câu 5',55,5,5,'r'),nkEx('Câu 1 đến 5',58,1,5,'r')]},
+   {ten:'Câu 6 đến 9, tay phải',sub:'Mi Rê Mi nhắc lại',
+    lam:['Mỗi câu mở bằng <b>Mi Rê Mi</b> đi nhanh rồi tới một nốt dài. Đặt ngón 1 trên Rê, ngón 2 trên Mi.','Câu 6: Mi Rê Mi Đô, Mi Rê Mi Si. Câu 7: Mi Rê Mi La Sol Fa Mi.','Câu 8: Mi Rê Mi La, Mi Rê Mi La (La thấp, dời tay xuống). Câu 9: Mi Rê Mi Sol Sol La Mi.'],
+    ex:[nkEx('Câu 6 và 7',55,6,7,'r'),nkEx('Câu 8 và 9',55,8,9,'r'),nkEx('Câu 6 đến 9',58,6,9,'r')]},
+   {ten:'Câu 10 đến 13, tay phải',sub:'lặp lại rồi đi xuống thấp',
+    lam:['Câu 10 và 11 giống câu 6 và 7.','Câu 12: Mi Rê Mi La, Mi Rê Đô (La thấp).','Câu 13: Si Đô Si La, Đô Rê Si La. Si và La ở đây là nốt thấp bên trái Đô giữa.'],
+    ex:[nkEx('Câu 10 và 11',55,10,11,'r'),nkEx('Câu 12 và 13',52,12,13,'r'),nkEx('Câu 10 đến 13',58,10,13,'r')]},
+   {ten:'Câu 14 đến 16, tay phải',sub:'lên cao',
+    lam:['Câu 14 giống câu 5: Đô Si Sol La, Đô Si Sol La.','Câu 15: La Si Đô Đô Đô Rê Si (bản gốc là hợp âm, ở đây chỉ đàn nốt dưới).','Câu 16: Mi Sol La La La Si Sol.'],
+    ex:[nkEx('Câu 14',55,14,14,'r'),nkEx('Câu 15 và 16',52,15,16,'r'),nkEx('Câu 14 đến 16',58,14,16,'r')]},
+   {ten:'Câu 17 đến 21, tay phải',sub:'đoạn cao trào',
+    lam:['Câu 17: Mi Rê Đô La Mi Sol. Câu 18: Mi Rê Đô Rê Mi Rê.','Câu 19: Mi Si Đô Đô Đô Đô Mi Si (bản gốc có chùm nốt rất nhanh và hợp âm, ở đây rút gọn).','Câu 20 giống câu 16. Câu 21: Mi Rê Đô La Mi Sol Si Sol.'],
+    ex:[nkEx('Câu 17 và 18',52,17,18,'r'),nkEx('Câu 19',52,19,19,'r'),nkEx('Câu 20 và 21',55,20,21,'r'),nkEx('Câu 17 đến 21',58,17,21,'r')]},
+   {ten:'Câu 22, tay phải',sub:'kết bài ở La',
+    lam:['La Đô Si Sol, La Đô Si Sol, rồi La Đô Mi đi lên (bản gốc là chùm nốt rất nhanh).','La cuối giữ cả ô, đếm đủ ba phách rồi nhấc tay.'],
+    ex:[nkEx('Câu 22',55,22,22,'r'),nkEx('Câu 14 đến 22',58,14,22,'r')],
+    dat:'Làm được khi tay phải đàn được mỗi nhóm câu không dừng giữa chừng.'},
    {ten:'Tay trái: một nốt mỗi ô',sub:'La, Mi, Fa, Đô thấp ngân ba phách',
-    lam:['Dùng <b>ngón 5</b> tay trái. Mỗi ô một nốt, giữ đủ ba phách rồi sang nốt kế: La, Mi, Fa, Đô thấp, La, Mi, Fa, La, La...','Nghe mẫu một lần để biết nốt trầm đổi ở ô nào. Đoạn đầu: <b>La, Mi, Fa, Đô</b> rồi lặp lại.'],
-    ex:[{ten:'Ô 1 đến 15',bpm:60,beats:3,lh:nkL(1,15)},{ten:'Ô 16 đến 30',bpm:60,beats:3,lh:nkL(16,30)},{ten:'Ô 31 đến 46',bpm:60,beats:3,lh:nkL(31,46)}]},
-   {ten:'Hai tay, ô 1 đến 15',sub:'nốt trầm rơi cùng nốt đầu ô',
-    lam:['Đầu mỗi ô, tay trái bấm nốt trầm <b>cùng lúc</b> với nốt đầu của tay phải, rồi giữ.','Tay phải đi tiếp, tay trái đàn nhẹ hơn.'],
-    ex:[{ten:'Ô 1 đến 9, hai tay',bpm:45,beats:3,rh:nkR(1,9),lh:nkL(1,9)},{ten:'Ô 10 đến 15, hai tay',bpm:45,beats:3,rh:nkR(10,15),lh:nkL(10,15)},{ten:'Ô 1 đến 15, hai tay',bpm:50,beats:3,rh:nkR(1,15),lh:nkL(1,15)}]},
-   {ten:'Hai tay, ô 16 đến 30',sub:'đoạn giữa',
-    lam:['Chơi từng đoạn ngắn rồi ghép lại. Để ý ô 24 và 25, tay trái đổi nốt trầm nhanh hơn.'],
-    ex:[{ten:'Ô 16 đến 22, hai tay',bpm:45,beats:3,rh:nkR(16,22),lh:nkL(16,22)},{ten:'Ô 23 đến 30, hai tay',bpm:45,beats:3,rh:nkR(23,30),lh:nkL(23,30)},{ten:'Ô 16 đến 30, hai tay',bpm:50,beats:3,rh:nkR(16,30),lh:nkL(16,30)}]},
-   {ten:'Hai tay, ô 31 đến 46',sub:'đoạn cuối',
-    lam:['Ô 36 và 38 tay trái là Mi. Ô 46 hai tay cùng giữ La, tay trái La thấp, tay phải La cao.'],
-    ex:[{ten:'Ô 31 đến 38, hai tay',bpm:45,beats:3,rh:nkR(31,38),lh:nkL(31,38)},{ten:'Ô 39 đến 46, hai tay',bpm:45,beats:3,rh:nkR(39,46),lh:nkL(39,46)},{ten:'Ô 31 đến 46, hai tay',bpm:50,beats:3,rh:nkR(31,46),lh:nkL(31,46)}]},
+    lam:['Dùng <b>ngón 5</b> tay trái. Mỗi ô một nốt trầm, bấm ở đầu ô và giữ tới hết ô.','Câu bắt đầu ở giữa ô thì tay trái chờ, sang ô sau mới bấm. Nghe mẫu một lần để biết nốt trầm đổi ở đâu.'],
+    ex:[nkEx('Câu 1 đến 9',60,1,9,'l'),nkEx('Câu 10 đến 16',60,10,16,'l'),nkEx('Câu 17 đến 22',60,17,22,'l')]},
+   {ten:'Hai tay, câu 1 đến 9',sub:'nốt trầm rơi cùng nốt đầu ô',
+    lam:['Đầu mỗi ô, tay trái bấm nốt trầm <b>cùng lúc</b> với nốt tay phải ở đầu ô, rồi giữ.','Tay phải đi tiếp, tay trái đàn nhẹ hơn.'],
+    ex:[nkEx('Câu 1 đến 5, hai tay',45,1,5),nkEx('Câu 6 đến 9, hai tay',45,6,9),nkEx('Câu 1 đến 9, hai tay',50,1,9)]},
+   {ten:'Hai tay, câu 10 đến 16',sub:'đoạn giữa',
+    lam:['Chơi hai ba câu một lần rồi ghép lại. Câu 13 có nốt thấp, tay phải dời xuống gần tay trái.'],
+    ex:[nkEx('Câu 10 đến 13, hai tay',45,10,13),nkEx('Câu 14 đến 16, hai tay',45,14,16),nkEx('Câu 10 đến 16, hai tay',50,10,16)]},
+   {ten:'Hai tay, câu 17 đến 22',sub:'đoạn cuối',
+    lam:['Câu 22: hai tay cùng kết ở La, tay trái La thấp, tay phải La cao. Giữ đủ ba phách.'],
+    ex:[nkEx('Câu 17 đến 21, hai tay',45,17,21),nkEx('Câu 22, hai tay',45,22,22),nkEx('Câu 17 đến 22, hai tay',50,17,22)]},
    {ten:'Cả bài, chậm rồi nhanh dần',sub:'từ 50 lên 72',
     lam:['Chơi cả bài ở nhịp 50. Trơn rồi mới tăng, mỗi lần 4 nhịp, tới 72.','Có pedal thì đạp khi bấm nốt trầm đầu ô, sang ô mới nhả rồi đạp lại.'],
-    ex:[{ten:'Cả bài, hai tay',bpm:50,beats:3,rh:nkR(1,46),lh:nkL(1,46)}],
+    ex:[nkEx('Cả bài, hai tay',50,1,22)],
     dat:'Làm được khi cả bài trơn tru ở nhịp 72.'}]},
  {id:'dlx',ten:'Đêm lao xao: đoạn dạo đầu',sub:'bốn ô nhịp · nhịp 4/4 · tay phải · nốt cao',
   gioi:'Đoạn dạo đầu của ca khúc Đêm lao xao (Tường Văn), bản chuyển soạn cho piano. Giai điệu nằm ở vùng nốt cao bên phải bàn phím và lặp lại một mô-típ năm nốt, nên rất hợp để tập luồn ngón và nhìn trước chỗ dời tay. Trang chỉ ghi nốt, không ghi lời hát.',
