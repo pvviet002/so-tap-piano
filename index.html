@@ -1701,6 +1701,13 @@ function rerenderRolls(){ players.forEach(p=>p.renderRoll()); }
 /* ---------- Bài lẻ: học trọn từng bài hát theo bước nhỏ ---------- */
 const HPB_RH='G3/0.5:1 G3/0.5:1 A3:2 G3:1 C4:4 B3/2:3 G3/0.5:1 G3/0.5:1 A3:2 G3:1 D4:5 C4/2:4 G3/0.5:1 G3/0.5:1 G4:5 E4:3 C4:1 B3:3 A3:2 F4/0.5:4 F4/0.5:4 E4:3 C4:1 D4:2 C4/3:1';
 const HPB_LH='-/1 C3/3:1 G2/3:4 G2/3:4 C3/3:1 C3/3:1 F2/3:5 C3/2:1 G2:4 C3/3:1';
+/* Sáu biến thể Happy Birthday. Cùng khung 25 phách: một phách đón rồi tám ô 3/4. */
+const HPB_HOP='G4/0.5:1 G4/0.5:1 A4:2 G4:1 C5:4 B4/2:3 G4/0.5:1 G4/0.5:1 A4:2 G4:1 D5:5 C5/2:4 G4/0.5:1 G4/0.5:1 G5:5 E5:3 C5:1 B4:3 A4:2 F5/0.5:4 F5/0.5:4 E5:3 C5:1 D5:2 C5/3:1';   // tay phải cao một quãng tám
+const HPB_BUON='G3/0.5:1 G3/0.5:1 Ab3:2 G3:1 C4:4 B3/2:3 G3/0.5:1 G3/0.5:1 Ab3:2 G3:1 D4:5 C4/2:4 G3/0.5:1 G3/0.5:1 G4:5 Eb4:3 C4:1 B3:3 Ab3:2 F4/0.5:4 F4/0.5:4 Eb4:3 C4:1 D4:2 C4/3:1';   // Đô thứ: La → La giáng, Mi → Mi giáng
+const HPB_VAL='-/1 C3:5 E3+G3:3,1 E3+G3:3,1 B2:5 F3+G3:2,1 F3+G3:2,1 B2:5 F3+G3:2,1 F3+G3:2,1 C3:5 E3+G3:3,1 E3+G3:3,1 C3:5 E3+G3:3,1 E3+G3:3,1 C3:5 F3+A3:2,1 F3+A3:2,1 C3:5 E3+G3:3,1 B2+F3+G3:5,2,1 C3+E3+G3/3:5,3,1';   // trầm – hợp – hợp
+const HPB_TT='G2/0.5:5 G2/0.5:5 A2:4 G2:5 C3:2 B2/2:3 G2/0.5:5 G2/0.5:5 A2:4 G2:5 D3:1 C3/2:2 G2/0.5:5 G2/0.5:5 G3:1 E3:2 C3:3 B2:4 A2:5 F3/0.5:1 F3/0.5:1 E3:2 C3:4 D3:3 C3/3:4';   // giai điệu ở tay trái
+const HPB_DT='-/1 E4/3:3 D4/3:2 D4/3:2 E4/3:3 E4/3:3 F4/3:4 E4/2:3 D4:2 C4+E4+G4/3:1,3,5';   // tay phải đệm khi tay trái hát
+const HPB_KET_R='C4:1 E4:2 G4:3 C5:1 E5:2 G5:3 C5+E5+G5/3:1,3,5', HPB_KET_L='C3+G3/6:5,1 C3+E3+G3/3:5,3,1';   // ba ô kết thêm
 /* Hanon số 1: mỗi ô nhịp là tám nốt móc kép theo bậc 1 3 4 5 6 5 4 3 của gam Đô; ô sau cao hơn ô trước một bậc.
    Tay phải bắt đầu ở Đô giữa (ngón 1 → 5 → 2), tay trái thấp hơn một quãng tám (ngón 5 → 1 → 4). */
 const HAN_NAMES=['C','D','E','F','G','A','B'], HAN_STEP=[0,2,3,4,5,4,3,2], HAN_FR=[1,2,3,4,5,4,3,2], HAN_FL=[5,4,3,2,1,2,3,4];
@@ -1877,6 +1884,31 @@ const SONGS=[
     lam:['Tăng nhịp dần tới 80.','Mời cả nhà hát theo. Nhớ nghỉ một chút ở chữ "dear" để mọi người kịp hát tên.'],
     ex:[{ten:'Cả bài, hai tay',bpm:80,beats:3,pickup:1,rh:HPB_RH,lh:HPB_LH}],
     dat:'Làm được khi cả nhà hát theo được em.'}]},
+ {id:'hpbv',ten:'Happy Birthday: sáu biến thể',sub:'cùng giai điệu, sáu cách đàn · nhịp 3/4 · xếp từ dễ đến khó',
+  gioi:'Sáu cách đàn khác của bài Happy Birthday. Mỗi biến thể chỉ đổi một thứ: chỗ đặt tay, giọng vui hay buồn, đoạn kết, cách đệm tay trái, hoặc tay nào đàn giai điệu. Giai điệu vẫn là bài em đã thuộc, nên em chỉ phải lo phần mới.',
+  can:'Học sau khi đã đàn được Happy Birthday hai tay ở nhịp 80. Mỗi buổi một biến thể là đủ. Biến thể 1 đến 3 dễ, có thể học trước; biến thể 4 đến 6 khó hơn vì tay trái làm nhiều việc hơn.',
+  cau:[],
+  buoc:[
+   {ten:'Biến thể 1: Hộp nhạc',sub:'tay phải lên cao tám phím trắng',
+    lam:['Giai điệu và số ngón y như cũ. Chỉ khác chỗ đặt tay: <b>ngón 1 tay phải lên Sol ngay bên phải Đô giữa</b>, cao hơn chỗ cũ tám phím trắng.','Đàn nhẹ và gọn, nhấc ngón sớm một chút: nghe như tiếng hộp nhạc. Tay trái giữ nguyên.','Nếu đàn có tiếng Vibraphone hoặc Harpsichord, em thử đổi sang tiếng đó cho vui.'],
+    ex:[{ten:'Hộp nhạc, tay phải',bpm:70,beats:3,pickup:1,rh:HPB_HOP},{ten:'Hộp nhạc, hai tay',bpm:80,beats:3,pickup:1,rh:HPB_HOP,lh:HPB_LH}]},
+   {ten:'Biến thể 2: Sinh nhật buồn ngủ',sub:'giọng Đô thứ, thêm hai phím đen',
+    lam:['Giai điệu chỉ đổi hai nốt: mọi nốt <b>La thành La giáng</b> (phím đen ngay bên trái La), mọi nốt <b>Mi thành Mi giáng</b> (phím đen ngay bên trái Mi).','Ngón 2 bấm La giáng, ngón 3 bấm Mi giáng. Si vẫn là phím trắng.','Đàn chậm và nhẹ. Hỏi em: nghe vui hay buồn? Vì sao chỉ đổi hai nốt mà cả bài đổi hẳn?'],
+    ex:[{ten:'Giọng buồn, tay phải',bpm:55,beats:3,pickup:1,rh:HPB_BUON},{ten:'Giọng buồn, hai tay',bpm:60,beats:3,pickup:1,rh:HPB_BUON,lh:HPB_LH}]},
+   {ten:'Biến thể 3: Đoạn kết rực rỡ',sub:'thêm ba ô sau câu cuối',
+    lam:['Sau Đô cuối bài, tay phải đi lên <b>Đô Mi Sol</b> (ngón 1 2 3), nhảy cả tay lên <b>Đô Mi Sol</b> cao hơn, rồi bấm ba nốt <b>cùng lúc</b> (ngón 1 3 5).','Tay trái giữ Đô và Sol thấp suốt hai ô, ô cuối bấm hợp âm Đô Mi Sol.','Câu 4 đàn chậm dần một chút để cả nhà biết bài sắp kết. Đoạn kết này ghép được vào mọi biến thể khác.'],
+    ex:[{ten:'Chỉ đoạn kết',bpm:60,beats:3,rh:HPB_KET_R,lh:HPB_KET_L},{ten:'Câu 4 và đoạn kết',bpm:60,beats:3,pickup:1,rh:'F4/0.5:4 F4/0.5:4 E4:3 C4:1 D4:2 C4/3:1 '+HPB_KET_R,lh:'-/1 C3/2:1 G2:4 C3/3:1 '+HPB_KET_L},{ten:'Cả bài và đoạn kết',bpm:80,beats:3,pickup:1,rh:HPB_RH+' '+HPB_KET_R,lh:HPB_LH+' '+HPB_KET_L}]},
+   {ten:'Biến thể 4: Điệu valse',sub:'tay trái: trầm – hợp – hợp',
+    lam:['Mỗi ô tay trái đàn ba tiếng: phách một bấm <b>nốt trầm</b> bằng ngón 5, phách hai và ba bấm <b>hai nốt cùng lúc</b>.','Ba thế tay đã gặp ở Lộ trình: Đô (Đô, rồi Mi Sol), Sol bảy (Si, rồi Fa Sol), Fa (Đô, rồi Fa La).','Nốt trầm đàn rõ, hai hợp âm nhỏ đàn nhẹ: nghe như bước nhảy "một – hai – ba".'],
+    ex:[{ten:'Valse, tay trái',bpm:60,beats:3,pickup:1,lh:HPB_VAL},{ten:'Valse, hai tay chậm',bpm:50,beats:3,pickup:1,rh:HPB_RH,lh:HPB_VAL},{ten:'Valse, hai tay',bpm:76,beats:3,pickup:1,rh:HPB_RH,lh:HPB_VAL}],
+    dat:'Làm được khi hai tay đàn hết bài ở nhịp 60 mà tay trái không dừng.'},
+   {ten:'Biến thể 5: Hai tay cùng hát',sub:'tay trái đàn giai điệu thấp hơn tám phím',
+    lam:['Tay trái đàn đúng giai điệu, thấp hơn tay phải một quãng tám. Đặt <b>ngón 5 tay trái lên Sol thấp</b>, ngón 1 nằm trên Rê.','Câu 3 tay trái nhảy: ngón 1 lên Sol, rồi đi xuống Mi, Đô, Si, La bằng ngón 2, 3, 4, 5. Câu 4 ngón 1 bắt đầu ở Fa.','Tập tay trái riêng cho trơn rồi mới ghép. Khi ghép, hai tay bấm <b>cùng lúc</b> mọi nốt.'],
+    ex:[{ten:'Giai điệu, tay trái',bpm:55,beats:3,pickup:1,lh:HPB_TT},{ten:'Hai tay cùng hát, chậm',bpm:50,beats:3,pickup:1,rh:HPB_RH,lh:HPB_TT},{ten:'Hai tay cùng hát',bpm:72,beats:3,pickup:1,rh:HPB_RH,lh:HPB_TT}]},
+   {ten:'Biến thể 6: Đổi tay',sub:'tay trái hát, tay phải đệm',
+    lam:['Tay trái đàn giai điệu như biến thể 5. Tay phải đặt ngón 1 lên Đô giữa, mỗi ô chỉ bấm một nốt rồi giữ.','Tay phải lần lượt: Mi, Rê, Rê, Mi, Mi, Fa, Mi rồi Rê, cuối cùng bấm Đô Mi Sol cùng lúc.','Tay phải đàn thật nhẹ để giai điệu ở tay trái nổi lên.'],
+    ex:[{ten:'Đệm, tay phải',bpm:60,beats:3,pickup:1,rh:HPB_DT},{ten:'Đổi tay, chậm',bpm:50,beats:3,pickup:1,rh:HPB_DT,lh:HPB_TT},{ten:'Đổi tay',bpm:72,beats:3,pickup:1,rh:HPB_DT,lh:HPB_TT}],
+    dat:'Làm được khi em đàn trọn bài mà giai điệu tay trái vẫn nghe rõ.'}]},
  {id:'han1',ten:'Luyện ngón: Hanon số 1',sub:'tám ô nhịp đi lên · hai tay cùng lúc · ngón đều và khỏe',
   gioi:'Bài tập luyện ngón nổi tiếng của C. L. Hanon (sách The Virtuoso Pianist, số 1). Mỗi ô nhịp có tám nốt đều nhau; sang ô sau, cả hai tay cùng dời lên một nốt. Tập ngắn, mỗi buổi 3 phút là đủ.',
   can:'Nên học sau bài 8 (tay trái và khóa Fa) và bài 12 (hai tay) của Lộ trình. Chỉ tập khi tay không mỏi; mỏi thì nghỉ ngay.',
